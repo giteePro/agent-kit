@@ -1,0 +1,55 @@
+# CLAUDE.md — 项目指令模板
+
+> 将此文件复制到项目根目录并重命名为 `CLAUDE.md`，Claude Code 会自动读取。
+
+## 项目概述
+
+<!-- 填写你的项目简介 -->
+- **技术栈**:
+- **框架**:
+- **数据库**:
+
+## 开发规范
+
+### 代码风格
+- 语言:
+- 缩进: 2 空格
+- 命名: camelCase (变量/函数), PascalCase (组件/类)
+
+### 提交规范
+- 格式: `type(scope): description`
+- 类型: feat, fix, refactor, docs, style, test, chore
+
+## 目录结构
+
+<!-- 描述关键目录 -->
+```
+src/
+├── components/    # UI 组件
+├── lib/           # 工具函数
+├── app/           # 路由/页面
+└── types/         # 类型定义
+```
+
+## 关键规则
+
+1. **不要**修改不属于当前任务的文件
+2. **不要**添加不必要的注释或文档
+3. 优先编辑现有文件，而非创建新文件
+4. 破坏性操作前必须确认
+
+## 常用命令
+
+```bash
+# 开发
+npm run dev
+
+# 构建
+npm run build
+
+# 测试
+npm run test
+
+# 数据库
+npx prisma db push
+```
