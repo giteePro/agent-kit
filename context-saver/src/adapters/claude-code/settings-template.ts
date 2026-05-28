@@ -8,8 +8,13 @@ import {
   existsSync,
   mkdirSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, resolve, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { ContextSaverConfig } from "../../core/types.js";
+
+// 获取当前包的实际安装路径（cc-hook.js 所在目录）
+const _thisDir = join(fileURLToPath(import.meta.url), "..", "..", "..");
+const BIN_DIR = resolve(_thisDir, "..", "bin");
 
 /**
  * Claude Code Hook 配置模板
@@ -18,10 +23,13 @@ import type { ContextSaverConfig } from "../../core/types.js";
  * 采用追加策略：不破坏已有的 Hook 配置。
  */
 export function generateHookEntries(
-  hookScriptPath: string,
+  projectRoot: string,
   _config: ContextSaverConfig
 ): Record<string, unknown> {
-  const ccHookPath = resolve(hookScriptPath);
+  // 基于 cc-hook.js 的实际安装位置计算路径
+  const ccHookAbs = resolve(BIN_DIR, "cc-hook.js");
+  // 生成相对于项目根目录的路径（更可移植）
+  const ccHookPath = relative(projectRoot, ccHookAbs) || ccHookAbs;
 
   return {
     PostToolUse: [
@@ -69,9 +77,8 @@ export function installClaudeCodeHooks(
     mkdirSync(claudeDir, { recursive: true });
   }
 
-  // 计算 cc-hook.js 路径（相对于项目根目录）
-  const hookScriptPath = join(projectRoot, "context-saver", "bin", "cc-hook.js");
-  const newHooks = generateHookEntries(hookScriptPath, config);
+  // 基于 cc-hook.js 的实际安装位置生成 hook 配置
+  const newHooks = generateHookEntries(projectRoot, config);
 
   // 读取已有配置（或创建空配置）
   let settings: Record<string, unknown> = {};

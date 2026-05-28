@@ -99,10 +99,19 @@ export const BATON_TEMPLATE = `## 会话交接上下文
 
 // --- 默认配置工厂 ---
 
+/**
+ * 每个 Agent 对应的默认审计模型（使用 Agent 自带的快速模型）
+ */
+const AGENT_DEFAULT_PROVIDER: Record<AgentType, SubAgentProvider> = {
+  "claude-code": "anthropic",
+  codex: "openai",
+  opencode: "anthropic",
+};
+
 export function getDefaultConfig(
   agent: AgentType = "claude-code"
 ): ContextSaverConfig {
-  const provider: SubAgentProvider = "openai";
+  const provider = AGENT_DEFAULT_PROVIDER[agent];
   return {
     maxContextTokens: CONTEXT_WINDOW_SIZES[agent],
     warningThreshold: DEFAULT_WARNING_THRESHOLD,
