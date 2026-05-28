@@ -5,11 +5,6 @@
 import type { AuditRequest, AuditResult, ContextSaverConfig } from "../core/types.js";
 import { buildAuditUserPrompt, getAuditSystemPrompt } from "./audit-prompt.js";
 import { parseAuditResponse } from "./response-parser.js";
-import {
-  ENV_API_KEY,
-  ENV_OPENAI_KEY,
-  ENV_ANTHROPIC_KEY,
-} from "../core/constants.js";
 
 /**
  * 调用 Sub-Agent 执行审计
@@ -40,17 +35,11 @@ export async function callSubAgent(
 // --- API Key 解析 ---
 
 function getApiKey(config: ContextSaverConfig): string {
-  // 优先级：CONTEXT_SAVER_API_KEY → Provider 特定 key → config 文件
-  const keys = [
-    process.env[ENV_API_KEY],
-    config.subAgentProvider === "openai" ? process.env[ENV_OPENAI_KEY] : undefined,
-    config.subAgentProvider === "anthropic" ? process.env[ENV_ANTHROPIC_KEY] : undefined,
-    config.subAgentApiKey,
-  ];
-  const key = keys.find((k) => k && k.length > 0);
+  // 仅使用 CONTEXT_SAVER_API_KEY 或 config 中的 key，不挤占其他变量
+  const key = config.subAgentApiKey;
   if (!key) {
     throw new Error(
-      `No API key found. Set ${ENV_API_KEY}, ${ENV_OPENAI_KEY}, or ${ENV_ANTHROPIC_KEY} env variable.`
+      "No API key configured. Set CONTEXT_SAVER_API_KEY or use Agent's built-in model instead."
     );
   }
   return key;

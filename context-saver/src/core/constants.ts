@@ -26,11 +26,12 @@ export const CONTEXT_WINDOW_SIZES: Record<AgentType, number> = {
   opencode: 200_000,
 };
 
-// --- 环境变量名 ---
+// --- 环境变量名（专用命名空间，不挤占其他工具的变量） ---
 
 export const ENV_API_KEY = "CONTEXT_SAVER_API_KEY";
-export const ENV_OPENAI_KEY = "OPENAI_API_KEY";
-export const ENV_ANTHROPIC_KEY = "ANTHROPIC_API_KEY";
+export const ENV_PROVIDER = "CONTEXT_SAVER_PROVIDER";
+export const ENV_MODEL = "CONTEXT_SAVER_MODEL";
+export const ENV_ENDPOINT = "CONTEXT_SAVER_ENDPOINT";
 export const ENV_CONFIG_PATH = "CONTEXT_SAVER_CONFIG";
 
 // --- 文件名 ---

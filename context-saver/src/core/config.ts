@@ -2,7 +2,7 @@
 // Config — 配置加载 & 合并
 // ============================================================
 
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import type { ContextSaverConfig, SubAgentProvider } from "./types.js";
 import {
@@ -10,45 +10,35 @@ import {
   CONFIG_FILENAME,
   ENV_CONFIG_PATH,
   ENV_API_KEY,
-  ENV_OPENAI_KEY,
-  ENV_ANTHROPIC_KEY,
+  ENV_PROVIDER,
+  ENV_MODEL,
+  ENV_ENDPOINT,
 } from "./constants.js";
 
 /**
  * 加载配置（优先级从高到低）
  *
- * 1. 环境变量 CONTEXT_SAVER_CONFIG 指定的文件
- * 2. 当前目录的 context-saver.config.json
- * 3. 项目根目录的 context-saver.config.json
- * 4. 全局 ~/.context-saver/config.json
- * 5. 内置默认值
+ * 1. 代码传入的 overrides
+ * 2. CONTEXT_SAVER_* 环境变量
+ * 3. context-saver.config.json 配置文件
+ * 4. 内置默认值
+ *
+ * 默认不配置 API Key —— 直接复用 Agent 自带的模型做审计。
+ * 仅在设置 CONTEXT_SAVER_API_KEY 时才走外部 API。
  */
 export function loadConfig(
   overrides?: Partial<ContextSaverConfig>
 ): ContextSaverConfig {
   const defaults = getDefaultConfig(overrides?.agent);
-
-  // 从文件加载
   const fileConfig = loadConfigFromFiles();
-
-  // 从环境变量加载
   const envConfig = loadConfigFromEnv();
 
-  // 合并（优先级：overrides > env > file > defaults）
   const merged: ContextSaverConfig = {
     ...defaults,
     ...fileConfig,
     ...envConfig,
     ...overrides,
   };
-
-  // API Key 特殊处理
-  if (!merged.subAgentApiKey) {
-    merged.subAgentApiKey =
-      process.env[ENV_API_KEY] ||
-      (merged.subAgentProvider === "openai" ? process.env[ENV_OPENAI_KEY] : undefined) ||
-      (merged.subAgentProvider === "anthropic" ? process.env[ENV_ANTHROPIC_KEY] : undefined);
-  }
 
   return merged;
 }
@@ -64,15 +54,21 @@ export function saveConfig(
   writeFileSync(path, JSON.stringify(config, null, 2), "utf-8");
 }
 
+/**
+ * 判断是否使用外部 API（而非 Agent 自带模型）
+ */
+export function useExternalApi(config: ContextSaverConfig): boolean {
+  return !!config.subAgentApiKey;
+}
+
 // --- 内部 ---
 
 function loadConfigFromFiles(): Partial<ContextSaverConfig> {
-  // 按优先级尝试加载
   const candidates = [
-    process.env[ENV_CONFIG_PATH], // 环境变量指定路径
-    CONFIG_FILENAME,              // 当前目录
-    findProjectRootConfig(),      // 项目根目录
-    join(process.env.HOME || "~", ".context-saver", "config.json"), // 全局
+    process.env[ENV_CONFIG_PATH],
+    CONFIG_FILENAME,
+    findProjectRootConfig(),
+    join(process.env.HOME || "~", ".context-saver", "config.json"),
   ];
 
   for (const candidate of candidates) {
@@ -96,20 +92,23 @@ function loadConfigFromFiles(): Partial<ContextSaverConfig> {
 function loadConfigFromEnv(): Partial<ContextSaverConfig> {
   const env: Partial<ContextSaverConfig> = {};
 
+  if (process.env[ENV_API_KEY]) {
+    env.subAgentApiKey = process.env[ENV_API_KEY];
+  }
+  if (process.env[ENV_PROVIDER]) {
+    env.subAgentProvider = process.env[ENV_PROVIDER] as SubAgentProvider;
+  }
+  if (process.env[ENV_MODEL]) {
+    env.subAgentModel = process.env[ENV_MODEL];
+  }
+  if (process.env[ENV_ENDPOINT]) {
+    env.subAgentEndpoint = process.env[ENV_ENDPOINT];
+  }
   if (process.env.CONTEXT_SAVER_MAX_TOKENS) {
     env.maxContextTokens = parseInt(process.env.CONTEXT_SAVER_MAX_TOKENS, 10);
   }
   if (process.env.CONTEXT_SAVER_THRESHOLD) {
     env.auditThreshold = parseFloat(process.env.CONTEXT_SAVER_THRESHOLD);
-  }
-  if (process.env.CONTEXT_SAVER_PROVIDER) {
-    env.subAgentProvider = process.env.CONTEXT_SAVER_PROVIDER as SubAgentProvider;
-  }
-  if (process.env.CONTEXT_SAVER_MODEL) {
-    env.subAgentModel = process.env.CONTEXT_SAVER_MODEL;
-  }
-  if (process.env.CONTEXT_SAVER_ENDPOINT) {
-    env.subAgentEndpoint = process.env.CONTEXT_SAVER_ENDPOINT;
   }
   if (process.env.CONTEXT_SAVER_BATON_MAX_TOKENS) {
     env.batonMaxTokens = parseInt(process.env.CONTEXT_SAVER_BATON_MAX_TOKENS, 10);
@@ -124,18 +123,14 @@ function findProjectRootConfig(): string | null {
     const candidate = join(dir, CONFIG_FILENAME);
     if (existsSync(candidate)) return candidate;
 
-    // 检测项目根标识
     const rootMarkers = [".git", "package.json", ".claude"];
     if (rootMarkers.some((m) => existsSync(join(dir, m)))) {
-      return candidate; // 即使不存在也返回路径
+      return candidate;
     }
 
     const parent = join(dir, "..");
-    if (parent === dir) break; // 到达根目录
+    if (parent === dir) break;
     dir = parent;
   }
   return null;
 }
-
-// 避免循环导入，直接使用 writeFileSync
-import { writeFileSync } from "node:fs";
