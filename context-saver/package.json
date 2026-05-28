@@ -1,0 +1,40 @@
+{
+  "name": "context-saver-hook",
+  "version": "0.1.0",
+  "description": "智能上下文预算管理器 — 防止 AI 编码 Agent 因 Token 耗尽丢失核心上下文",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "context-saver": "./bin/context-saver.js",
+    "cc-hook": "./bin/cc-hook.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "test": "node --experimental-vm-modules node_modules/.bin/vitest run",
+    "test:watch": "node --experimental-vm-modules node_modules/.bin/vitest",
+    "lint": "tsc --noEmit"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "opencode",
+    "context-window",
+    "token-management",
+    "ai-agent"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "gpt-tokenizer": "^2.8.1",
+    "openai": "^4.95.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.4",
+    "@types/node": "^22.15.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
